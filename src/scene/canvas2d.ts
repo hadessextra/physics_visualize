@@ -71,6 +71,9 @@ const VECTOR_HEAD_HALF_ANGLE_RAD = 0.4;
 const SURFACE_HATCH_SPACING_PX = 12;
 const SURFACE_HATCH_LEN_PX = 7;
 
+/** Monospace font stack matching docs/ui-style.md. */
+const LAB_MONO_FONT = "'IBM Plex Mono', 'JetBrains Mono', ui-monospace, Menlo, monospace";
+
 export const DEFAULT_AXIS_CONFIG: AxisConfig = Object.freeze({
   xDirection: 1,
   yDirection: 1,
@@ -79,27 +82,31 @@ export const DEFAULT_AXIS_CONFIG: AxisConfig = Object.freeze({
 });
 
 const COLORS = {
-  background: '#0b0f17',
-  minorGrid: 'rgba(148, 163, 184, 0.07)',
-  majorGrid: 'rgba(148, 163, 184, 0.16)',
-  axisLine: 'rgba(203, 213, 225, 0.55)',
-  axisTick: 'rgba(203, 213, 225, 0.5)',
-  axisText: 'rgba(148, 163, 184, 0.9)',
-  selectionHalo: 'rgba(226, 232, 240, 0.35)',
-  surfaceStroke: '#94a3b8',
-  surfaceHatch: 'rgba(148, 163, 184, 0.38)',
-  projectionX: 'rgba(148, 163, 184, 0.48)',
-  projectionY: 'rgba(148, 163, 184, 0.35)',
-  labelBg: 'rgba(11, 15, 23, 0.85)',
-  labelText: '#e2e8f0',
-  originDot: '#e2e8f0',
+  background: '#0b0b0a',
+  minorGrid: 'rgba(218, 215, 206, 0.055)',
+  majorGrid: 'rgba(218, 215, 206, 0.12)',
+  axisLine: 'rgba(218, 215, 206, 0.48)',
+  axisTick: 'rgba(218, 215, 206, 0.42)',
+  axisText: '#8a8880',
+  reticleBorder: '#22221f',
+  reticleMinor: 'rgba(218, 215, 206, 0.22)',
+  reticleMajor: 'rgba(218, 215, 206, 0.45)',
+  selectionHalo: 'rgba(228, 226, 218, 0.3)',
+  surfaceStroke: '#9c9a90',
+  surfaceHatch: 'rgba(156, 154, 144, 0.38)',
+  projectionX: 'rgba(218, 215, 206, 0.38)',
+  projectionY: 'rgba(218, 215, 206, 0.26)',
+  labelBg: 'rgba(11, 11, 10, 0.92)',
+  labelBorder: '#2f2f2b',
+  labelText: '#e4e2da',
+  originDot: '#e4e2da',
 } as const;
 
 const ROLE_COLORS: Record<ObjectRole, string> = {
-  default: '#60a5fa',
-  velocity: '#34d399',
-  force: '#fb7185',
-  accent: '#fbbf24',
+  default: '#d8d5cc',
+  velocity: '#78e08f',
+  force: '#e5484d',
+  accent: '#e5a04d',
 };
 
 export function createDefaultViewport(
@@ -439,7 +446,7 @@ function drawSingleAxis(
     ctx.strokeStyle = COLORS.axisTick;
     ctx.fillStyle = COLORS.axisText;
     ctx.lineWidth = 1;
-    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = `10.5px ${LAB_MONO_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -483,12 +490,78 @@ function drawSingleAxis(
     18,
     viewport.heightPx - 18,
   );
-  ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+  ctx.font = `600 11px ${LAB_MONO_FONT}`;
   ctx.fillStyle = COLORS.axisText;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(axisTitle, titleX, titleY);
 
+  ctx.restore();
+}
+
+/**
+ * Draws hairline millimeter-style reticle ticks along the left and bottom
+ * viewport edges plus subtle corner brackets for lab-instrument framing.
+ */
+function drawViewportReticle(
+  ctx: CanvasRenderingContext2D,
+  viewport: ViewportState,
+  majorStepMeters: number,
+): void {
+  const { widthPx, heightPx, pixelsPerMeter } = viewport;
+  const majorPx = Math.max(24, majorStepMeters * pixelsPerMeter);
+  const minorPx = Math.max(6, majorPx / MINOR_GRID_SUBDIVISIONS);
+  const maxTicksX = Math.min(400, Math.ceil(widthPx / minorPx) + 2);
+  const maxTicksY = Math.min(400, Math.ceil(heightPx / minorPx) + 2);
+
+  ctx.save();
+  ctx.strokeStyle = COLORS.reticleBorder;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, widthPx - 1, heightPx - 1);
+
+  // Bottom ruler ticks
+  for (let i = 1; i < maxTicksX; i += 1) {
+    const x = Math.round(i * minorPx) + 0.5;
+    if (x >= widthPx - 4) break;
+    const isMajor = i % MINOR_GRID_SUBDIVISIONS === 0;
+    const len = isMajor ? 7 : 3.5;
+    ctx.strokeStyle = isMajor ? COLORS.reticleMajor : COLORS.reticleMinor;
+    ctx.beginPath();
+    ctx.moveTo(x, heightPx - 1);
+    ctx.lineTo(x, heightPx - 1 - len);
+    ctx.stroke();
+  }
+
+  // Left ruler ticks
+  for (let i = 1; i < maxTicksY; i += 1) {
+    const y = Math.round(i * minorPx) + 0.5;
+    if (y >= heightPx - 4) break;
+    const isMajor = i % MINOR_GRID_SUBDIVISIONS === 0;
+    const len = isMajor ? 7 : 3.5;
+    ctx.strokeStyle = isMajor ? COLORS.reticleMajor : COLORS.reticleMinor;
+    ctx.beginPath();
+    ctx.moveTo(1, y);
+    ctx.lineTo(1 + len, y);
+    ctx.stroke();
+  }
+
+  // Subtle corner reticle brackets
+  const b = 9;
+  ctx.strokeStyle = COLORS.reticleMajor;
+  ctx.beginPath();
+  ctx.moveTo(1, b);
+  ctx.lineTo(1, 1);
+  ctx.lineTo(b, 1);
+  ctx.moveTo(widthPx - b, 1);
+  ctx.lineTo(widthPx - 1, 1);
+  ctx.lineTo(widthPx - 1, b);
+  ctx.moveTo(widthPx - 1, heightPx - b);
+  ctx.lineTo(widthPx - 1, heightPx - 1);
+  ctx.lineTo(widthPx - b, heightPx - 1);
+  ctx.moveTo(b, heightPx - 1);
+  ctx.lineTo(1, heightPx - 1);
+  ctx.lineTo(1, heightPx - b);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -552,7 +625,7 @@ function drawSurfaceObject(
   if (surface.label.trim().length > 0) {
     const midX = (a.x + b.x) * 0.5 + nx * 16;
     const midY = (a.y + b.y) * 0.5 + ny * 16;
-    ctx.font = '11px system-ui, -apple-system, sans-serif';
+    ctx.font = `10.5px ${LAB_MONO_FONT}`;
     ctx.fillStyle = COLORS.axisText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -600,13 +673,13 @@ function drawBodyObject(
     ctx.stroke();
   } else {
     ctx.beginPath();
-    ctx.roundRect(center.x - radiusPx, center.y - radiusPx, radiusPx * 2, radiusPx * 2, 4);
+    ctx.rect(center.x - radiusPx, center.y - radiusPx, radiusPx * 2, radiusPx * 2);
     ctx.fill();
     ctx.stroke();
   }
 
   if (body.label.trim().length > 0) {
-    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+    ctx.font = `600 11px ${LAB_MONO_FONT}`;
     ctx.fillStyle = COLORS.labelText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -691,22 +764,28 @@ function drawVectorObject(
     ctx.closePath();
     ctx.fill();
 
-    // Label offset perpendicular to shaft midpoint
+    // Label offset perpendicular to shaft midpoint (sharp 1px bordered lab tag)
     if (obj.label.trim().length > 0 && screenLen >= 22) {
       const midX = (tail.x + tip.x) * 0.5;
       const midY = (tail.y + tip.y) * 0.5;
       const nx = -dy / screenLen;
       const ny = dx / screenLen;
       const sign = ny <= 0 ? 1 : -1;
-      const labelX = midX + nx * 15 * sign;
-      const labelY = midY + ny * 15 * sign;
+      const labelX = midX + nx * 16 * sign;
+      const labelY = midY + ny * 16 * sign;
 
-      ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+      ctx.font = `600 11px ${LAB_MONO_FONT}`;
       const tw = ctx.measureText(obj.label).width;
+      const bx = Math.round(labelX - tw * 0.5 - 5) + 0.5;
+      const by = Math.round(labelY - 9) + 0.5;
+      const bw = Math.round(tw + 10);
+      const bh = 18;
+
       ctx.fillStyle = COLORS.labelBg;
-      ctx.beginPath();
-      ctx.roundRect(labelX - tw * 0.5 - 5, labelY - 9, tw + 10, 18, 4);
-      ctx.fill();
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = COLORS.labelBorder;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, bw, bh);
 
       ctx.fillStyle = color;
       ctx.textAlign = 'center';
@@ -718,24 +797,25 @@ function drawVectorObject(
   // Anchor dot
   ctx.fillStyle = isSelected ? color : COLORS.originDot;
   ctx.beginPath();
-  ctx.arc(tail.x, tail.y, isSelected ? 4.5 : 3.5, 0, Math.PI * 2);
+  ctx.arc(tail.x, tail.y, isSelected ? 4 : 3, 0, Math.PI * 2);
   ctx.fill();
 
-  // Tip coordinate badge (in meters)
+  // Tip coordinate badge (in meters, sharp 1px frame)
   if (showTipBadge && geom.magnitudeMeters > 1e-6) {
     const badge = `(${formatNumber(geom.tip.x, 2)}, ${formatNumber(geom.tip.y, 2)}) m`;
-    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    const boxW = ctx.measureText(badge).width + 12;
+    ctx.font = `10.5px ${LAB_MONO_FONT}`;
+    const boxW = Math.round(ctx.measureText(badge).width + 12);
     const boxH = 19;
     const offsetX = dx >= 0 ? 10 : -(boxW + 10);
     const offsetY = dy <= 0 ? -boxH - 6 : 6;
-    const bx = clamp(tip.x + offsetX, 8, viewport.widthPx - boxW - 8);
-    const by = clamp(tip.y + offsetY, 8, viewport.heightPx - boxH - 8);
+    const bx = Math.round(clamp(tip.x + offsetX, 8, viewport.widthPx - boxW - 8)) + 0.5;
+    const by = Math.round(clamp(tip.y + offsetY, 8, viewport.heightPx - boxH - 8)) + 0.5;
 
     ctx.fillStyle = COLORS.labelBg;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, boxW, boxH, 4);
-    ctx.fill();
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeStyle = COLORS.labelBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, boxW, boxH);
 
     ctx.fillStyle = COLORS.labelText;
     ctx.textAlign = 'left';
@@ -768,6 +848,7 @@ export function renderSandboxCanvas(
     if (mode === 'axes' || mode === 'grid') {
       drawSingleAxis(ctx, viewport, 'y', majorStep, bounds);
     }
+    drawViewportReticle(ctx, viewport, majorStep);
   }
 
   // Draw order: surfaces -> bodies -> vectors

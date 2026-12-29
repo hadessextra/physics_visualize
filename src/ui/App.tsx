@@ -41,10 +41,10 @@ const CANVAS_MODE_OPTIONS: readonly { readonly id: CanvasMode; readonly label: s
 ];
 
 const CANVAS_MODE_TITLES: Record<CanvasMode, string> = {
-  blank: 'Blank canvas',
-  axes: 'Coordinate axes',
-  grid: 'Coordinate grid',
-  axis1d: '1D axis',
+  blank: 'BLANK',
+  axes: 'AXES',
+  grid: 'GRID',
+  axis1d: '1D AXIS',
 };
 
 const OBJECT_KIND_LABELS: Record<SceneObjectKind, string> = {
@@ -53,12 +53,26 @@ const OBJECT_KIND_LABELS: Record<SceneObjectKind, string> = {
   surface: 'Surface',
 };
 
-const ROLE_OPTIONS: readonly { readonly id: ObjectRole; readonly label: string }[] = [
-  { id: 'default', label: 'Default' },
-  { id: 'velocity', label: 'Velocity' },
-  { id: 'force', label: 'Force' },
-  { id: 'accent', label: 'Accent' },
+const ROLE_OPTIONS: readonly {
+  readonly id: ObjectRole;
+  readonly label: string;
+  readonly colorVar: string;
+}[] = [
+  { id: 'default', label: 'Default', colorVar: 'var(--phys-default)' },
+  { id: 'velocity', label: 'Velocity', colorVar: 'var(--phys-velocity)' },
+  { id: 'force', label: 'Force', colorVar: 'var(--phys-force)' },
+  { id: 'accent', label: 'Accent', colorVar: 'var(--phys-accent)' },
 ];
+
+const ROLE_COLOR_VAR: Record<ObjectRole, string> = {
+  default: 'var(--phys-default)',
+  velocity: 'var(--phys-velocity)',
+  force: 'var(--phys-force)',
+  accent: 'var(--phys-accent)',
+};
+
+/** Fixed simulation timestep in milliseconds for header telemetry. */
+const FIXED_DT_MS = DEFAULT_FIXED_DT_SECONDS * MILLISECONDS_PER_SECOND;
 
 const AXIS_ANGLE_PRESETS_DEG = [0, 30, 45] as const;
 
@@ -210,13 +224,15 @@ export function App() {
             onClick={() => setLeftOpen((open) => !open)}
             title="Toggle left sidebar"
           >
-            ☰ Menu
+            Menu
           </button>
-          <h1 className="topbar__title">Physics Visualize</h1>
+          <h1 className="topbar__title">Physics Visualize // Sandbox</h1>
         </div>
 
         <div className="topbar__group">
-          <span className="topbar__mode-tag">{CANVAS_MODE_TITLES[canvasMode]}</span>
+          <span className="topbar__telemetry">
+            MODE: {CANVAS_MODE_TITLES[canvasMode]} · DT: {formatNumber(FIXED_DT_MS, 2)} ms
+          </span>
           <button
             type="button"
             className={rightOpen ? 'chip-btn chip-btn--active' : 'chip-btn'}
@@ -428,7 +444,7 @@ export function App() {
                 className={isRunning ? 'chip-btn chip-btn--active' : 'chip-btn'}
                 onClick={() => setIsRunning((running) => !running)}
               >
-                {isRunning ? 'Pause' : 'Start'}
+                {isRunning ? 'Pause' : 'Play'}
               </button>
               <button
                 type="button"
@@ -452,8 +468,8 @@ export function App() {
             </div>
 
             <div className="playback-bar__clock">
-              <span>t =</span>
-              <strong>{formatNumber(sandbox.timeSeconds, 2)} s</strong>
+              <span>TIME:</span>
+              <strong>{formatNumber(sandbox.timeSeconds, 3)} s</strong>
             </div>
           </div>
         </main>
@@ -514,6 +530,10 @@ export function App() {
                             )
                           }
                         >
+                          <span
+                            className="role-swatch"
+                            style={{ backgroundColor: roleOpt.colorVar }}
+                          />
                           {roleOpt.label}
                         </button>
                       ))}
@@ -615,27 +635,38 @@ export function App() {
                       <h2 className="sidebar-block__title">Readouts</h2>
                       {(() => {
                         const geom = getVectorGeometry(selectedObject);
+                        const hue = ROLE_COLOR_VAR[selectedObject.role];
+                        const sym = selectedObject.label.trim() || 'v';
                         return (
-                          <dl className="readout-list">
-                            <div className="readout-line">
-                              <dt>Component vₓ</dt>
-                              <dd>{formatSIValue(geom.vector.x, 'm')}</dd>
+                          <>
+                            <div className="equation-box">
+                              <span style={{ color: hue }}>{sym}</span> = (|{sym}| cos θ, |{sym}| sin θ)
                             </div>
-                            <div className="readout-line">
-                              <dt>Component vᵧ</dt>
-                              <dd>{formatSIValue(geom.vector.y, 'm')}</dd>
-                            </div>
-                            <div className="readout-line">
-                              <dt>Angle θ</dt>
-                              <dd>{formatSIValue(geom.effectiveAngleRadians, 'rad')}</dd>
-                            </div>
-                            <div className="readout-line">
-                              <dt>Tip</dt>
-                              <dd>
-                                ({formatNumber(geom.tip.x, 2)}, {formatNumber(geom.tip.y, 2)}) m
-                              </dd>
-                            </div>
-                          </dl>
+                            <dl className="readout-list">
+                              <div className="readout-line">
+                                <dt>
+                                  <span style={{ color: hue }}>{sym}ₓ</span>
+                                </dt>
+                                <dd>{formatSIValue(geom.vector.x, 'm')}</dd>
+                              </div>
+                              <div className="readout-line">
+                                <dt>
+                                  <span style={{ color: hue }}>{sym}ᵧ</span>
+                                </dt>
+                                <dd>{formatSIValue(geom.vector.y, 'm')}</dd>
+                              </div>
+                              <div className="readout-line">
+                                <dt>Angle θ</dt>
+                                <dd>{formatSIValue(geom.effectiveAngleRadians, 'rad')}</dd>
+                              </div>
+                              <div className="readout-line">
+                                <dt>Tip</dt>
+                                <dd>
+                                  ({formatNumber(geom.tip.x, 2)}, {formatNumber(geom.tip.y, 2)}) m
+                                </dd>
+                              </div>
+                            </dl>
+                          </>
                         );
                       })()}
                     </section>

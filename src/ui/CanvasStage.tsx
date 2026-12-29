@@ -207,13 +207,13 @@ export function CanvasStage({
       />
 
       <div className="canvas-hud" aria-live="off">
-        <span>{Math.round(viewport.pixelsPerMeter)} px/m</span>
+        <span>SCALE: {Math.round(viewport.pixelsPerMeter)} px/m</span>
         {mode !== 'blank' && pointerWorld ? (
           <span>
-            ({formatNumber(pointerWorld.x, 2)}, {formatNumber(pointerWorld.y, 2)}) m
+            CURSOR: ({formatNumber(pointerWorld.x, 2)}, {formatNumber(pointerWorld.y, 2)}) m
           </span>
         ) : (
-          <span>Scroll: zoom · Double-click: center</span>
+          <span>SCROLL: ZOOM · DBL-CLICK: CENTER</span>
         )}
       </div>
     </div>
