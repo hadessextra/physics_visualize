@@ -1,40 +1,47 @@
-# <Topic Title>
+# <Название темы>
 
-- **Status:** `draft` <!-- change to `approved` after owner review -->
-- **Scene ID:** `<topic-id>`
-- **Physics module:** `src/physics/scenes/<topic>.ts`
+- **Статус:** `draft` <!-- изменить на `approved` после проверки физики -->
+- **ID сцены:** `<topic-id>`
+- **Модуль физики:** `src/physics/<topic>.ts`
 
-## 1. Physical Model & Assumptions
+## 1. Физическая модель и допущения
 
-- Coordinate frame and positive axes (e.g. `+x` right, `+y` up).
-- Idealizations (e.g. point mass, uniform gravitational field, negligible air drag).
+- Система координат и положительные направления осей (например, `+x` вправо, `+y` вверх).
+- Идеализации (например, материальная точка, однородное поле тяжести, без сопротивления воздуха).
 
-## 2. Governing Equations (SI Units Only)
+## 2. Уравнения (только СИ)
 
-Write all equations in SI units (`m`, `kg`, `s`, `rad`, `N`, `J`).
+Все формулы записываются строго в СИ (`m`, `kg`, `s`, `rad`, `N`, `J`).
 
-- State variables:
-- Differential equations / closed-form relations:
-- Derived observables (forces, energies, momenta):
+- Переменные состояния:
+- Уравнения движения / аналитические соотношения:
+- Производные величины (силы, энергии, импульс):
 
-## 3. Constants & Parameter Ranges
+## 3. Константы и диапазоны параметров
 
-| Symbol | Name | SI Unit | Min | Max | Step | Default |
+| Символ | Название | Ед. СИ | Мин | Макс | Шаг | По умолчанию |
 | --- | --- | --- | --- | --- | --- | --- |
 |  |  |  |  |  |  |  |
 
-## 4. Numerical Integrator
+## 4. Численный интегратор
 
-- Chosen method (e.g. Velocity Verlet, RK4, analytical) and fixed timestep `dt` in `s`.
-- Stability / singularity guards (e.g. division-by-zero prevention, contact handling).
+- Выбранный метод (например, Velocity Verlet, RK4, аналитический) и фиксированный шаг `dt` в секундах.
+- Защита от деления на ноль, особых точек и контактов.
 
-## 5. Conservation Laws & Invariants
+## 5. Законы сохранения и инварианты
 
-- Quantities that must remain conserved (with numerical tolerance).
-- Dimensional / unit checks.
+- Сохраняющиеся величины и допустимая численная погрешность.
+- Проверка размерностей и единиц.
 
-## 6. Limiting Cases
+## 6. Предельные случаи
 
-- `t = 0`: expected initial state and observables.
-- `v -> 0` or zero-force / zero-mass / boundary-angle cases.
-- No `NaN` or `Infinity` across full parameter ranges.
+- `t = 0`: ожидаемое начальное состояние и показания.
+- `v -> 0`, нулевая сила / нулевое трение / граничные углы.
+- Отсутствие `NaN` и `Infinity` во всём диапазоне параметров.
+
+## 7. Визуализация и управление (UI)
+
+- **Что рисуем на холсте:** объекты, траектории, векторы (например, $\vec{v}$, $\vec{g}$, $\vec{F}_{\text{тр}}$, $\vec{N}$), тип холста по умолчанию.
+- **Чем управляем:** ползунки, переключатели, пресеты (например, «Земля / Луна», «Без трения»).
+- **Интерактивность мышкой:** что можно перетаскивать или выбирать прямо на сцене.
+- **Показания и графики:** какие числа, векторы или графики энергий выводить рядом.

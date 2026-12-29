@@ -1,38 +1,40 @@
 # physics_visualize
 
-Interactive physics visualizations designed to make theoretical physical processes intuitive and explorable.
+Интерактивные визуализации физических процессов.
 
-## Architecture
+## Структура проекта
 
-- `src/physics/` — Pure, deterministic simulation models, fixed-timestep loop, and SI unit definitions (zero DOM/Canvas/React imports).
-- `src/scene/` — Canvas 2D viewport (`m <-> px`), adaptive metric grid, and vector rendering.
-- `src/ui/` — React controls, playback toolbar, and SI-to-display unit formatting.
-- `src/shared/` — Reusable `Vec2`, math, and number formatting helpers.
-- `specs/` — Scene specifications (equations, parameter ranges, invariants, limiting cases).
-- `tests/` — Vitest unit tests for invariants, math helpers, and viewport transforms.
+- `src/shared/math.ts` — 2D-векторы (`Vec2`), математика и форматирование чисел.
+- `src/physics/` — Чистые модели в единицах СИ и фиксированный шаг `dt` (`engine.ts`, `sandboxScene.ts`). Без импортов DOM/Canvas/React.
+- `src/scene/canvas2d.ts` — Камера (`м ↔ пикс`), типы холста (`чистый`, `оси`, `сетка`, `ось 1D`), поворот/направление осей и отрисовка объектов.
+- `src/ui/` — Минималистичный русскоязычный интерфейс (`App.tsx`, `CanvasStage.tsx`, `units.ts`, `styles.css`).
+- `specs/` — Физические и UI-спецификации сцен (`_template.md`).
+- `tests/core.test.ts` — Юнит-тесты инвариантов, математики и преобразований координат.
 
-## Local Development
+## Локальный запуск
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-## Docker
+Открыть в браузере: `http://localhost:5173`
 
-Production build (nginx on `http://localhost:8080`):
+## Запуск через Docker
+
+Продакшн-сборка (`nginx`, `http://localhost:8080`):
 
 ```bash
 docker compose up --build
 ```
 
-Development mode with Vite HMR (`http://localhost:5173`):
+Режим разработки с hot-reload (`http://localhost:5173`):
 
 ```bash
 docker compose --profile dev up --build dev
 ```
 
-## Verification
+## Проверки
 
 ```bash
 pnpm typecheck

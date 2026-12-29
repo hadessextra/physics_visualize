@@ -1,5 +1,28 @@
 import { isFiniteNumber } from '../shared/math';
-import type { Seconds } from './types';
+
+/** Distance or position in meters (m). */
+export type Meters = number;
+
+/** Time interval or timestamp in seconds (s). */
+export type Seconds = number;
+
+/** Angle in radians (rad). */
+export type Radians = number;
+
+/** Angular rate in radians per second (rad/s). */
+export type RadiansPerSecond = number;
+
+/** Mass in kilograms (kg). */
+export type Kilograms = number;
+
+/** Force in newtons (N). */
+export type Newtons = number;
+
+/** Energy in joules (J). */
+export type Joules = number;
+
+/** Supported SI unit tags inside the pure physics layer. */
+export type SIUnit = 'm' | 's' | 'rad' | 'rad/s' | 'kg' | 'N' | 'J' | '1';
 
 /** Fixed simulation timestep in seconds (120 Hz). */
 export const DEFAULT_FIXED_DT_SECONDS: Seconds = 1 / 120;
@@ -41,9 +64,10 @@ export function advanceFixedTimestep<TState>(
   const timeScale = input.timeScale ?? 1;
   const maxFrameDt = input.maxFrameDtSeconds ?? MAX_FRAME_DT_SECONDS;
   const maxSubsteps = input.maxSubsteps ?? MAX_SUBSTEPS_PER_FRAME;
-  const safeAccumulator = isFiniteNumber(input.accumulatorSeconds) && input.accumulatorSeconds >= 0
-    ? input.accumulatorSeconds
-    : 0;
+  const safeAccumulator =
+    isFiniteNumber(input.accumulatorSeconds) && input.accumulatorSeconds >= 0
+      ? input.accumulatorSeconds
+      : 0;
 
   if (
     !isFiniteNumber(input.rawFrameDtSeconds) ||

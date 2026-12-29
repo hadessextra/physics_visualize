@@ -1,34 +1,57 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SandboxVectorObservables } from '../physics/scenes/sandboxVector';
-import { renderSandboxVectorScene } from '../scene/renderSandboxVector';
+import type { SceneObject } from '../physics/sandboxScene';
 import {
   createDefaultViewport,
+  hitTestObject,
   panViewportByScreenDelta,
+  renderSandboxCanvas,
   screenToWorld,
   zoomViewportAtScreenPoint,
+  type AxisConfig,
+  type CanvasMode,
   type ViewportState,
-} from '../scene/viewport';
-import { formatNumber } from '../shared/format';
-import { vec2, type Vec2 } from '../shared/vec2';
+} from '../scene/canvas2d';
+import { formatNumber, vec2, type Vec2 } from '../shared/math';
 
-/** Multiplicative zoom factor applied per standard mouse-wheel notch. */
+/** Multiplicative zoom step per standard mouse wheel notch. */
 const WHEEL_ZOOM_STEP = 1.12;
 
-interface ViewportCanvasProps {
-  readonly observables: SandboxVectorObservables;
+interface CanvasStageProps {
+  readonly mode: CanvasMode;
+  readonly axis: AxisConfig;
+  readonly objects: readonly SceneObject[];
+  readonly selectedId: string | null;
   readonly resetViewSignal: number;
+  readonly onSelectObject: (id: string | null) => void;
+  readonly onMoveObject: (id: string, worldPos: Vec2) => void;
 }
 
-export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasProps) {
+export function CanvasStage({
+  mode,
+  axis,
+  objects,
+  selectedId,
+  resetViewSignal,
+  onSelectObject,
+  onMoveObject,
+}: CanvasStageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const dragOriginRef = useRef<Vec2 | null>(null);
+  const lastPointerRef = useRef<Vec2 | null>(null);
+  const draggedObjectIdRef = useRef<string | null>(null);
 
-  const [viewport, setViewport] = useState<ViewportState>(() => createDefaultViewport(800, 600));
+  const [viewport, setViewport] = useState<ViewportState>(() =>
+    createDefaultViewport(800, 600, axis),
+  );
   const [pointerWorld, setPointerWorld] = useState<Vec2 | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
 
-  // Sync viewport dimensions with container via ResizeObserver
+  // Keep viewport axis config in sync with sidebar settings
+  useEffect(() => {
+    setViewport((prev) => ({ ...prev, axis }));
+  }, [axis]);
+
+  // Keep canvas size synced with container
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
@@ -52,15 +75,15 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
     return () => observer.disconnect();
   }, []);
 
-  // Re-center camera when requested by toolbar
+  // Recenter camera on request
   useEffect(() => {
     if (resetViewSignal === 0) {
       return;
     }
-    setViewport((prev) => createDefaultViewport(prev.widthPx, prev.heightPx));
+    setViewport((prev) => createDefaultViewport(prev.widthPx, prev.heightPx, prev.axis));
   }, [resetViewSignal]);
 
-  // Draw scene on HiDPI canvas whenever viewport or simulation observables change
+  // Render Canvas 2D frame
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) {
@@ -72,18 +95,17 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const backingWidth = Math.max(1, Math.round(viewport.widthPx * dpr));
-    const backingHeight = Math.max(1, Math.round(viewport.heightPx * dpr));
+    const backingW = Math.max(1, Math.round(viewport.widthPx * dpr));
+    const backingH = Math.max(1, Math.round(viewport.heightPx * dpr));
 
-    if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
-      canvas.width = backingWidth;
-      canvas.height = backingHeight;
+    if (canvas.width !== backingW || canvas.height !== backingH) {
+      canvas.width = backingW;
+      canvas.height = backingH;
     }
 
-    // Reset transform every frame so DPR scaling never compounds
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    renderSandboxVectorScene(ctx, viewport, observables);
-  }, [viewport, observables]);
+    renderSandboxCanvas(ctx, viewport, mode, objects, selectedId);
+  }, [viewport, mode, objects, selectedId]);
 
   const getLocalPoint = (clientX: number, clientY: number): Vec2 | null => {
     const canvas = canvasRef.current;
@@ -100,8 +122,17 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragOriginRef.current = point;
-    setIsDragging(true);
+    lastPointerRef.current = point;
+    setIsInteracting(true);
+
+    const hitId = hitTestObject(viewport, objects, point);
+    if (hitId) {
+      draggedObjectIdRef.current = hitId;
+      onSelectObject(hitId);
+    } else {
+      draggedObjectIdRef.current = null;
+      onSelectObject(null);
+    }
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -110,11 +141,19 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
       return;
     }
 
-    if (dragOriginRef.current) {
-      const delta = vec2(point.x - dragOriginRef.current.x, point.y - dragOriginRef.current.y);
-      dragOriginRef.current = point;
+    if (draggedObjectIdRef.current) {
+      const worldPos = screenToWorld(viewport, point);
+      setPointerWorld(worldPos);
+      onMoveObject(draggedObjectIdRef.current, worldPos);
+      lastPointerRef.current = point;
+      return;
+    }
+
+    if (lastPointerRef.current) {
+      const prevPoint = lastPointerRef.current;
+      lastPointerRef.current = point;
       setViewport((prev) => {
-        const next = panViewportByScreenDelta(prev, delta);
+        const next = panViewportByScreenDelta(prev, prevPoint, point);
         setPointerWorld(screenToWorld(next, point));
         return next;
       });
@@ -128,12 +167,13 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    dragOriginRef.current = null;
-    setIsDragging(false);
+    lastPointerRef.current = null;
+    draggedObjectIdRef.current = null;
+    setIsInteracting(false);
   };
 
   const handlePointerLeave = () => {
-    if (!dragOriginRef.current) {
+    if (!lastPointerRef.current) {
       setPointerWorld(null);
     }
   };
@@ -148,14 +188,14 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
   };
 
   const handleDoubleClick = () => {
-    setViewport((prev) => createDefaultViewport(prev.widthPx, prev.heightPx));
+    setViewport((prev) => createDefaultViewport(prev.widthPx, prev.heightPx, prev.axis));
   };
 
   return (
-    <div ref={containerRef} className="viewport-stage">
+    <div ref={containerRef} className="canvas-stage">
       <canvas
         ref={canvasRef}
-        className={isDragging ? 'viewport-canvas viewport-canvas--dragging' : 'viewport-canvas'}
+        className={isInteracting ? 'canvas-el canvas-el--dragging' : 'canvas-el'}
         style={{ width: `${viewport.widthPx}px`, height: `${viewport.heightPx}px` }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -166,14 +206,14 @@ export function ViewportCanvas({ observables, resetViewSignal }: ViewportCanvasP
         onDoubleClick={handleDoubleClick}
       />
 
-      <div className="viewport-hud" aria-live="off">
-        <span>Масштаб: {Math.round(viewport.pixelsPerMeter)} px/m</span>
-        {pointerWorld ? (
+      <div className="canvas-hud" aria-live="off">
+        <span>{Math.round(viewport.pixelsPerMeter)} px/m</span>
+        {mode !== 'blank' && pointerWorld ? (
           <span>
-            Курсор: ({formatNumber(pointerWorld.x, 2)}, {formatNumber(pointerWorld.y, 2)}) m
+            ({formatNumber(pointerWorld.x, 2)}, {formatNumber(pointerWorld.y, 2)}) m
           </span>
         ) : (
-          <span>Перетаскивание: панорама · Колесо: зум · Двойной клик: центр</span>
+          <span>Scroll: zoom · Double-click: center</span>
         )}
       </div>
     </div>
