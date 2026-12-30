@@ -1,5 +1,8 @@
 import {
+  MAX_INITIAL_HEIGHT_METERS,
   MAX_INITIAL_SPEED_M_S,
+  MAX_INITIAL_X_METERS,
+  MIN_INITIAL_X_METERS,
   type ProjectileParams,
   type ProjectileState,
 } from '../physics/projectile';
@@ -38,6 +41,12 @@ const BALL_RADIUS_PX = 6.5;
 /** Hit radius in CSS pixels for dragging the launch velocity arrow tip at t = 0. */
 const LAUNCH_HANDLE_HIT_RADIUS_PX = 18;
 
+/** Hit radius in CSS pixels for grabbing and dragging the projectile ball. */
+const BALL_HIT_RADIUS_PX = 16;
+
+/** Position snap precision in meters when dragging the ball with the pointer. */
+const DRAG_POSITION_SNAP_METERS = 0.05;
+
 /** Ground underside hatch spacing and length in CSS pixels. */
 const GROUND_HATCH_SPACING_PX = 14;
 const GROUND_HATCH_LEN_PX = 7;
@@ -47,6 +56,7 @@ export interface ProjectileRenderOptions {
   readonly showComponents: boolean;
   readonly showGravity: boolean;
   readonly canDragLaunchHandle: boolean;
+  readonly isHoveringBall?: boolean;
 }
 
 /** Creates a default camera framing a standard ~15 m parabolic flight cleanly. */
@@ -64,6 +74,16 @@ function getVelocityArrowTipWorld(state: ProjectileState): Vec2 {
   return addVec2(state.position, scaleVec2(state.velocity, VELOCITY_ARROW_SCALE_SECONDS));
 }
 
+/** Checks if a pointer coordinate is over the projectile ball body. */
+export function isOverProjectileBall(
+  viewport: ViewportState,
+  state: ProjectileState,
+  screenPoint: Vec2,
+): boolean {
+  const ballScreen = worldToScreen(viewport, state.position);
+  return distanceVec2(screenPoint, ballScreen) <= BALL_HIT_RADIUS_PX;
+}
+
 /** Checks if a pointer coordinate is over the draggable launch velocity tip at t = 0. */
 export function isOverLaunchVelocityTip(
   viewport: ViewportState,
@@ -72,6 +92,48 @@ export function isOverLaunchVelocityTip(
 ): boolean {
   const tipScreen = worldToScreen(viewport, getVelocityArrowTipWorld(state));
   return distanceVec2(screenPoint, tipScreen) <= LAUNCH_HANDLE_HIT_RADIUS_PX;
+}
+
+/**
+ * Picks which interactive handle ('ball' or 'velocity-tip') is under the pointer.
+ * When both overlap (e.g. near v0 = 0), chooses whichever center is closer.
+ */
+export function hitTestProjectileHandle(
+  viewport: ViewportState,
+  state: ProjectileState,
+  screenPoint: Vec2,
+  allowVelocityTip: boolean,
+): 'ball' | 'velocity-tip' | null {
+  const ballDist = distanceVec2(screenPoint, worldToScreen(viewport, state.position));
+  const tipDist = allowVelocityTip
+    ? distanceVec2(screenPoint, worldToScreen(viewport, getVelocityArrowTipWorld(state)))
+    : Infinity;
+
+  const hitBall = ballDist <= BALL_HIT_RADIUS_PX;
+  const hitTip = tipDist <= LAUNCH_HANDLE_HIT_RADIUS_PX;
+
+  if (hitBall && hitTip) {
+    return ballDist <= tipDist ? 'ball' : 'velocity-tip';
+  }
+  if (hitBall) return 'ball';
+  if (hitTip) return 'velocity-tip';
+  return null;
+}
+
+/** Converts a pointer screen coordinate into a valid world launch position (y >= 0). */
+export function ballPositionFromScreen(
+  viewport: ViewportState,
+  screenPoint: Vec2,
+): { readonly initialX: number; readonly initialHeight: number } {
+  const world = screenToWorld(viewport, screenPoint);
+  const snappedX =
+    Math.round(world.x / DRAG_POSITION_SNAP_METERS) * DRAG_POSITION_SNAP_METERS;
+  const snappedY =
+    Math.round(world.y / DRAG_POSITION_SNAP_METERS) * DRAG_POSITION_SNAP_METERS;
+  return {
+    initialX: clamp(snappedX, MIN_INITIAL_X_METERS, MAX_INITIAL_X_METERS),
+    initialHeight: clamp(snappedY, 0, MAX_INITIAL_HEIGHT_METERS),
+  };
 }
 
 /** Converts a dragged arrow-tip screen coordinate into SI initialSpeed (m/s) and launchAngle (rad). */
@@ -219,6 +281,13 @@ export function renderProjectileCanvas(
 
   // Projectile ball
   ctx.save();
+  if (options.isHoveringBall) {
+    ctx.strokeStyle = LAB_COLORS.selectionHalo;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ballScreen.x, ballScreen.y, BALL_RADIUS_PX + 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.fillStyle = '#1d1d1a';
   ctx.strokeStyle = LAB_COLORS.originDot;
   ctx.lineWidth = 2;
@@ -230,7 +299,8 @@ export function renderProjectileCanvas(
 
   // Landing readout tag when ball has stopped on y = 0
   if (state.landed && state.timeSeconds > 0) {
-    const tag = `R = ${formatNumber(state.position.x, 2)} m · T = ${formatNumber(state.timeSeconds, 2)} s`;
+    const displacementX = state.position.x - params.initialX;
+    const tag = `R = ${formatNumber(displacementX, 2)} m · T = ${formatNumber(state.timeSeconds, 2)} s`;
     drawLabBadge(ctx, viewport, tag, ballScreen, 12, -28);
   }
 }

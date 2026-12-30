@@ -15,7 +15,9 @@ export const STANDARD_GRAVITY_M_S2: MetersPerSecondSquared = 9.81;
 
 /** Parameter bounds in SI units. */
 export const MAX_INITIAL_SPEED_M_S: MetersPerSecond = 30;
-export const MAX_INITIAL_HEIGHT_METERS: Meters = 20;
+export const MIN_INITIAL_X_METERS: Meters = -1000;
+export const MAX_INITIAL_X_METERS: Meters = 1000;
+export const MAX_INITIAL_HEIGHT_METERS: Meters = 1000;
 export const MAX_GRAVITY_M_S2: MetersPerSecondSquared = 25;
 
 /** Maximum stored samples for v(t), vx(t), vy(t) plots to bound memory. */
@@ -30,6 +32,7 @@ const ZERO_GRAVITY_EPSILON = 1e-12;
 export interface ProjectileParams {
   readonly initialSpeed: MetersPerSecond;
   readonly launchAngle: Radians;
+  readonly initialX: Meters;
   readonly initialHeight: Meters;
   readonly gravity: MetersPerSecondSquared;
 }
@@ -74,6 +77,9 @@ function sanitizeParams(params: ProjectileParams): ProjectileParams {
   return {
     initialSpeed: clamp(params.initialSpeed, 0, MAX_INITIAL_SPEED_M_S),
     launchAngle: clamp(params.launchAngle, -Math.PI / 2, Math.PI / 2),
+    initialX: isFiniteNumber(params.initialX)
+      ? clamp(params.initialX, MIN_INITIAL_X_METERS, MAX_INITIAL_X_METERS)
+      : 0,
     initialHeight: clamp(params.initialHeight, 0, MAX_INITIAL_HEIGHT_METERS),
     gravity: clamp(params.gravity, 0, MAX_GRAVITY_M_S2),
   };
@@ -83,6 +89,7 @@ export function createDefaultProjectileParams(): ProjectileParams {
   return {
     initialSpeed: 12,
     launchAngle: Math.PI / 4,
+    initialX: 0,
     initialHeight: 0,
     gravity: STANDARD_GRAVITY_M_S2,
   };
@@ -92,7 +99,7 @@ export function createInitialProjectileState(params: ProjectileParams): Projecti
   const safe = sanitizeParams(params);
   const vx = safe.initialSpeed * Math.cos(safe.launchAngle);
   const vy = safe.initialSpeed * Math.sin(safe.launchAngle);
-  const position = vec2(0, safe.initialHeight);
+  const position = vec2(safe.initialX, safe.initialHeight);
   const velocity = vec2(vx, vy);
   const initialSample: ProjectileSample = {
     t: 0,

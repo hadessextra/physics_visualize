@@ -20,8 +20,8 @@ All quantities are in SI units (`m`, `s`, `rad`, `m/s`, `m/s^2`, `J/kg`).
   - Velocity $(v_x, v_y)$ (`m/s`) — stored in Cartesian coordinates internally to avoid polar round-trip loss at $v \to 0$
   - Grounded flag `landed: boolean`
 - **Initial conditions at $t = 0$:**
-  - $x(0) = x_0 = 0$
-  - $y(0) = y_0 \ge 0$
+  - $x(0) = x_0$ (any finite horizontal position, default `0 m`)
+  - $y(0) = y_0 \ge 0$ (on or above ground plane `y = 0`)
   - $v_x(0) = v_0 \cos\theta_0$
   - $v_y(0) = v_0 \sin\theta_0$
 - **Equations of motion (in flight):**
@@ -41,7 +41,8 @@ All quantities are in SI units (`m`, `s`, `rad`, `m/s`, `m/s^2`, `J/kg`).
 | $g$ | Gravitational acceleration | `m/s²` | `0` | `25` | `0.1` | `9.81` (`STANDARD_GRAVITY_M_S2`) |
 | $v_0$ | Initial speed | `m/s` | `0` | `30` | `0.5` | `12` |
 | $\theta_0$ | Launch angle | `rad` (UI: `°`) | $-\pi/2$ (`-90°`) | $\pi/2$ (`90°`) | $\pi/180$ (`1°`) | $\pi/4$ (`45°`) |
-| $y_0$ | Initial height | `m` | `0` | `20` | `0.5` | `0` |
+| $x_0$ | Initial horizontal position | `m` | `-20` (UI) | `20` (UI) | `0.5` | `0` |
+| $y_0$ | Initial height | `m` | `0` | `20` (UI) | `0.5` | `0` |
 
 ## 4. Numerical Integrator
 
@@ -79,7 +80,7 @@ Follows [docs/ui-style.md](../docs/ui-style.md) (monochrome carbon & chalk chrom
 
 - **Separate route per topic:** `/kinematics/projectile` (dedicated canvas & parameter panel, alongside `/sandbox`).
 - **Canvas:** ground line at `y = 0`, ball with decaying trajectory trail, live velocity vector arrow attached to the ball (`#78e08f` acid-green, length scaled cleanly from `m/s` to world meters, dynamically changing direction & magnitude), optional gravity vector (`#e5484d` lab red).
-- **Controls:** `Play / Pause / Step / Reset`, sliders for $v_0$, $\theta_0$, $y_0$, $g$ (with Earth/Moon/Mars/0g presets).
+- **Controls:** `Play / Pause / Step / Reset`, sliders for $v_0$, $\theta_0$, $x_0$, $y_0$, $g$ (with Earth/Moon/Mars/0g presets), plus direct mouse dragging of the ball to any valid point $(x_0, y_0)$ with $y_0 \ge 0$ and dragging the velocity arrow tip to aim.
 - **Side panel (3 separate live plots):**
   1. $v(t)$ — speed magnitude vs time (`#78e08f`)
   2. $v_x(t)$ — horizontal velocity vs time (`#d8d5cc`)

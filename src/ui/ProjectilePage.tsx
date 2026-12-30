@@ -5,7 +5,6 @@ import {
   createDefaultProjectileParams,
   createInitialProjectileState,
   MAX_GRAVITY_M_S2,
-  MAX_INITIAL_HEIGHT_METERS,
   MAX_INITIAL_SPEED_M_S,
   observeProjectile,
   STANDARD_GRAVITY_M_S2,
@@ -14,8 +13,9 @@ import {
   type ProjectileState,
 } from '../physics/projectile';
 import {
+  ballPositionFromScreen,
   createProjectileViewport,
-  isOverLaunchVelocityTip,
+  hitTestProjectileHandle,
   launchVelocityFromTipScreen,
   renderProjectileCanvas,
 } from '../scene/projectileRenderer';
@@ -33,6 +33,12 @@ import { formatSIValue } from './units';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const WHEEL_ZOOM_STEP = 1.12;
+const SLIDER_MIN_X_METERS = -20;
+const SLIDER_MAX_X_METERS = 20;
+const SLIDER_MAX_HEIGHT_METERS = 20;
+
+type DragMode = 'none' | 'ball' | 'velocity-tip' | 'pan';
+type HoverTarget = 'none' | 'ball' | 'velocity-tip';
 
 const GRAVITY_PRESETS: readonly { readonly label: string; readonly g: number }[] = [
   { label: 'Earth', g: STANDARD_GRAVITY_M_S2 },
@@ -60,7 +66,7 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastPointerRef = useRef<Vec2 | null>(null);
-  const draggingLaunchTipRef = useRef(false);
+  const dragModeRef = useRef<DragMode>('none');
   const accumulatorRef = useRef(0);
   const lastFrameMsRef = useRef<number | null>(null);
   const paramsRef = useRef(params);
@@ -69,6 +75,7 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
   const [viewport, setViewport] = useState<ViewportState>(() => createProjectileViewport(800, 600));
   const [pointerWorld, setPointerWorld] = useState<Vec2 | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [hoverTarget, setHoverTarget] = useState<HoverTarget>('none');
 
   const canDragLaunchHandle = !isRunning && simState.timeSeconds === 0;
 
@@ -168,8 +175,19 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
       showComponents,
       showGravity,
       canDragLaunchHandle,
+      isHoveringBall: !isRunning && (hoverTarget === 'ball' || dragModeRef.current === 'ball'),
     });
-  }, [viewport, simState, params, showGrid, showComponents, showGravity, canDragLaunchHandle]);
+  }, [
+    viewport,
+    simState,
+    params,
+    showGrid,
+    showComponents,
+    showGravity,
+    canDragLaunchHandle,
+    isRunning,
+    hoverTarget,
+  ]);
 
   const updateLaunchParams = useCallback((patch: Partial<ProjectileParams>) => {
     setIsRunning(false);
@@ -220,18 +238,33 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
     lastPointerRef.current = point;
     setIsDragging(true);
 
-    if (canDragLaunchHandle && isOverLaunchVelocityTip(viewport, simState, point)) {
-      draggingLaunchTipRef.current = true;
-    } else {
-      draggingLaunchTipRef.current = false;
+    if (!isRunning) {
+      const hit = hitTestProjectileHandle(viewport, simState, point, canDragLaunchHandle);
+      if (hit === 'ball') {
+        dragModeRef.current = 'ball';
+        return;
+      }
+      if (hit === 'velocity-tip') {
+        dragModeRef.current = 'velocity-tip';
+        return;
+      }
     }
+    dragModeRef.current = 'pan';
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const point = getLocalPoint(event.clientX, event.clientY);
     if (!point) return;
 
-    if (draggingLaunchTipRef.current) {
+    if (dragModeRef.current === 'ball') {
+      const nextPos = ballPositionFromScreen(viewport, point);
+      updateLaunchParams(nextPos);
+      setPointerWorld(screenToWorld(viewport, point));
+      lastPointerRef.current = point;
+      return;
+    }
+
+    if (dragModeRef.current === 'velocity-tip') {
       const nextVel = launchVelocityFromTipScreen(viewport, simState.position, point);
       updateLaunchParams(nextVel);
       setPointerWorld(screenToWorld(viewport, point));
@@ -239,7 +272,7 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
       return;
     }
 
-    if (lastPointerRef.current) {
+    if (dragModeRef.current === 'pan' && lastPointerRef.current) {
       const prev = lastPointerRef.current;
       lastPointerRef.current = point;
       setViewport((vp) => {
@@ -251,6 +284,12 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
     }
 
     setPointerWorld(screenToWorld(viewport, point));
+    if (!isRunning) {
+      const hit = hitTestProjectileHandle(viewport, simState, point, canDragLaunchHandle);
+      setHoverTarget(hit ?? 'none');
+    } else if (hoverTarget !== 'none') {
+      setHoverTarget('none');
+    }
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -258,7 +297,7 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     lastPointerRef.current = null;
-    draggingLaunchTipRef.current = false;
+    dragModeRef.current = 'none';
     setIsDragging(false);
   };
 
@@ -313,12 +352,21 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
               onChange={(deg) => updateLaunchParams({ launchAngle: degToRad(deg) })}
             />
             <CompactSlider
+              label="Start x₀"
+              valueText={formatSIValue(params.initialX, 'm')}
+              min={SLIDER_MIN_X_METERS}
+              max={SLIDER_MAX_X_METERS}
+              step={0.5}
+              value={Math.max(SLIDER_MIN_X_METERS, Math.min(SLIDER_MAX_X_METERS, params.initialX))}
+              onChange={(initialX) => updateLaunchParams({ initialX })}
+            />
+            <CompactSlider
               label="Height y₀"
               valueText={formatSIValue(params.initialHeight, 'm')}
               min={0}
-              max={MAX_INITIAL_HEIGHT_METERS}
+              max={SLIDER_MAX_HEIGHT_METERS}
               step={0.5}
-              value={params.initialHeight}
+              value={Math.min(SLIDER_MAX_HEIGHT_METERS, params.initialHeight)}
               onChange={(initialHeight) => updateLaunchParams({ initialHeight })}
             />
           </section>
@@ -426,14 +474,23 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
         <div ref={containerRef} className="canvas-stage">
           <canvas
             ref={canvasRef}
-            className={isDragging ? 'canvas-el canvas-el--dragging' : 'canvas-el'}
+            className={
+              isDragging
+                ? 'canvas-el canvas-el--dragging'
+                : hoverTarget !== 'none'
+                  ? 'canvas-el canvas-el--grabbable'
+                  : 'canvas-el'
+            }
             style={{ width: `${viewport.widthPx}px`, height: `${viewport.heightPx}px` }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             onPointerLeave={() => {
-              if (!lastPointerRef.current) setPointerWorld(null);
+              if (!lastPointerRef.current) {
+                setPointerWorld(null);
+                setHoverTarget('none');
+              }
             }}
             onWheel={handleWheel}
             onDoubleClick={handleCenterView}
@@ -445,8 +502,8 @@ export function ProjectilePage({ leftOpen, rightOpen }: ProjectilePageProps) {
               <span>
                 CURSOR: ({formatNumber(pointerWorld.x, 2)}, {formatNumber(pointerWorld.y, 2)}) m
               </span>
-            ) : canDragLaunchHandle ? (
-              <span>DRAG ARROW TIP TO AIM · SPACE: PLAY</span>
+            ) : !isRunning ? (
+              <span>DRAG BALL TO MOVE · DRAG ARROW TIP TO AIM · SPACE: PLAY</span>
             ) : (
               <span>SCROLL: ZOOM · DBL-CLICK: CENTER</span>
             )}
