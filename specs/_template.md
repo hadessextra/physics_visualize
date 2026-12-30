@@ -1,50 +1,50 @@
-# <Название темы>
+# <Topic Title>
 
-- **Статус:** `draft` <!-- изменить на `approved` после проверки физики -->
-- **ID сцены:** `<topic-id>`
-- **Модуль физики:** `src/physics/<topic>.ts`
+- **Status:** `draft` <!-- change to `approved` after owner review -->
+- **Scene ID / Route:** `<section>/<topic>` (`/<section>/<topic>`)
+- **Physics module:** `src/physics/<topic>.ts`
 
-## 1. Физическая модель и допущения
+## 1. Physical Model & Assumptions
 
-- Система координат и положительные направления осей (например, `+x` вправо, `+y` вверх).
-- Идеализации (например, материальная точка, однородное поле тяжести, без сопротивления воздуха).
+- Coordinate frame and positive axes (e.g. `+x` right, `+y` up).
+- Idealizations (e.g. point mass, uniform gravitational field, negligible air drag).
 
-## 2. Уравнения (только СИ)
+## 2. Governing Equations (SI Units Only)
 
-Все формулы записываются строго в СИ (`m`, `kg`, `s`, `rad`, `N`, `J`).
+Write all formulas strictly in SI units (`m`, `kg`, `s`, `rad`, `m/s`, `N`, `J`).
 
-- Переменные состояния:
-- Уравнения движения / аналитические соотношения:
-- Производные величины (силы, энергии, импульс):
+- State variables:
+- Equations of motion / closed-form relations:
+- Derived observables (forces, energies, momentum):
 
-## 3. Константы и диапазоны параметров
+## 3. Constants & Parameter Ranges
 
-| Символ | Название | Ед. СИ | Мин | Макс | Шаг | По умолчанию |
+| Symbol | Name | SI Unit | Min | Max | Step | Default |
 | --- | --- | --- | --- | --- | --- | --- |
 |  |  |  |  |  |  |  |
 
-## 4. Численный интегратор
+## 4. Numerical Integrator
 
-- Выбранный метод (например, Velocity Verlet, RK4, аналитический) и фиксированный шаг `dt` в секундах.
-- Защита от деления на ноль, особых точек и контактов.
+- Chosen method (e.g. Velocity Verlet, RK4, analytical) and fixed timestep `dt` in seconds.
+- Guards against division by zero, singularities, and contact handling.
 
-## 5. Законы сохранения и инварианты
+## 5. Conservation Laws & Invariants
 
-- Сохраняющиеся величины и допустимая численная погрешность.
-- Проверка размерностей и единиц.
+- Conserved quantities and acceptable numerical tolerances.
+- Dimensional and unit checks.
 
-## 6. Предельные случаи
+## 6. Limiting Cases
 
-- `t = 0`: ожидаемое начальное состояние и показания.
-- `v -> 0`, нулевая сила / нулевое трение / граничные углы.
-- Отсутствие `NaN` и `Infinity` во всём диапазоне параметров.
+- `t = 0`: expected initial state and observables.
+- `v -> 0`, zero force / zero friction / boundary angles.
+- No `NaN` or `Infinity` across the full parameter range.
 
-## 7. Визуализация и управление (UI)
+## 7. Visualization & UI
 
-См. дизайн-систему в [docs/ui-style.md](../docs/ui-style.md) (monochrome carbon & chalk chrome, `tabular-nums` monospace, цвет только у физических величин, `0–2px` углы, reticle ticks и затухающие следы движения).
+Follow [docs/ui-style.md](../docs/ui-style.md) (monochrome carbon & chalk chrome, `tabular-nums` monospace, color bound strictly to physical quantities, hard `0–2px` corners, edge reticle ticks, and decaying motion trails).
 
-- **Что рисуем на холсте:** объекты, траектории/следы, векторы и привязка их цветов к ролям (`velocity`, `force`, `accent`, `default`), тип холста по умолчанию.
-- **Формула рядом с переменными:** какую формулу показывать в инспекторе и какие символы подсвечивать цветом соответствующего вектора.
-- **Чем управляем:** ползунки, переключатели, пресеты (например, «Земля / Луна», «Без трения»).
-- **Интерактивность мышкой:** что можно перетаскивать или выбирать прямо на сцене.
-- **Показания и графики:** какие числа, векторы или графики энергий выводить рядом.
+- **Canvas elements:** objects, trajectories/trails, vectors and their semantic role bindings (`velocity`, `force`, `accent`, `default`), default canvas mode.
+- **Live equations:** formulas displayed next to readouts and which symbols match canvas vector colors.
+- **Controls:** sliders, toggles, and presets (e.g. Earth / Moon / Mars, frictionless).
+- **Direct manipulation:** what can be clicked or dragged directly on the canvas.
+- **Readouts & plots:** numeric readouts, energy bars, or time-series plots shown alongside the stage.
