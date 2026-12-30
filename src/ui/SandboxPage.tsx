@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { advanceFixedTimestep, DEFAULT_FIXED_DT_SECONDS } from '../physics/engine';
+import { advanceFixedTimestep, DEFAULT_FIXED_DT_SECONDS } from '../physics/core/engine';
 import {
   addSandboxObject,
   clearSandboxObjects,
@@ -20,7 +20,7 @@ import {
   type SandboxState,
   type SceneObject,
   type SceneObjectKind,
-} from '../physics/sandboxScene';
+} from '../physics/core/sandboxScene';
 import { hitTestObject, renderSandboxCanvas } from '../scene/sandboxRenderer';
 import {
   createDefaultViewport,

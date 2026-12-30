@@ -2,7 +2,7 @@
 
 - **Status:** `approved`
 - **Scene ID / Route:** `kinematics/projectile` (`/kinematics/projectile`)
-- **Physics module:** `src/physics/projectile.ts`
+- **Physics module:** `src/physics/kinematics/projectile.ts`
 
 ## 1. Physical Model & Assumptions
 

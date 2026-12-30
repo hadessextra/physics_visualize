@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FIXED_DT_SECONDS } from '../src/physics/engine';
+import { DEFAULT_FIXED_DT_SECONDS } from '../src/physics/core/engine';
 import {
   computeAnalyticalMetrics,
   createDefaultProjectileParams,
@@ -8,7 +8,7 @@ import {
   STANDARD_GRAVITY_M_S2,
   stepProjectileState,
   type ProjectileParams,
-} from '../src/physics/projectile';
+} from '../src/physics/kinematics/projectile';
 import {
   ballPositionFromScreen,
   createProjectileViewport,

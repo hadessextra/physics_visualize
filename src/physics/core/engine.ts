@@ -1,4 +1,4 @@
-import { isFiniteNumber } from '../shared/math';
+import { isFiniteNumber } from '../../shared/math';
 
 /** Distance or position in meters (m). */
 export type Meters = number;

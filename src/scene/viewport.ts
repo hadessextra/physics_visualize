@@ -1,4 +1,4 @@
-import type { ObjectRole } from '../physics/sandboxScene';
+import type { ObjectRole } from '../physics/core/sandboxScene';
 import {
   addVec2,
   clamp,

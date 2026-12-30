@@ -44,7 +44,14 @@ export default tseslint.config(
           ],
           patterns: [
             {
-              group: ['../scene/*', '../../scene/*', '../ui/*', '../../ui/*'],
+              group: [
+                '../scene/*',
+                '../../scene/*',
+                '../../../scene/*',
+                '../ui/*',
+                '../../ui/*',
+                '../../../ui/*',
+              ],
               message: 'src/physics/ must not import from src/scene/ or src/ui/.',
             },
           ],

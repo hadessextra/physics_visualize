@@ -3,7 +3,7 @@ import {
   advanceFixedTimestep,
   DEFAULT_FIXED_DT_SECONDS,
   MAX_SUBSTEPS_PER_FRAME,
-} from '../src/physics/engine';
+} from '../src/physics/core/engine';
 import {
   addSandboxObject,
   clearSandboxObjects,
@@ -15,7 +15,7 @@ import {
   stepSandboxState,
   updateSandboxObject,
   type VectorObject,
-} from '../src/physics/sandboxScene';
+} from '../src/physics/core/sandboxScene';
 import { hitTestObject } from '../src/scene/sandboxRenderer';
 import {
   chooseGridStepMeters,

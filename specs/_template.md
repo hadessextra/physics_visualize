@@ -2,7 +2,7 @@
 
 - **Status:** `draft` <!-- change to `approved` after owner review -->
 - **Scene ID / Route:** `<section>/<topic>` (`/<section>/<topic>`)
-- **Physics module:** `src/physics/<topic>.ts`
+- **Physics module:** `src/physics/<domain>/<topic>.ts`
 
 ## 1. Physical Model & Assumptions
 

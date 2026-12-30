@@ -5,7 +5,7 @@ import {
   MIN_INITIAL_X_METERS,
   type ProjectileParams,
   type ProjectileState,
-} from '../physics/projectile';
+} from '../physics/kinematics/projectile';
 import {
   addVec2,
   clamp,

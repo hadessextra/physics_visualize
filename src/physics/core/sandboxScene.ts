@@ -6,7 +6,7 @@ import {
   vec2,
   wrapAngleRadians,
   type Vec2,
-} from '../shared/math';
+} from '../../shared/math';
 import type { Meters, Radians, RadiansPerSecond, Seconds } from './engine';
 
 /**

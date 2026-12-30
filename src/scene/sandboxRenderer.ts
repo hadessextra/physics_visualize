@@ -4,7 +4,7 @@ import {
   type SceneObject,
   type SurfaceObject,
   type VectorObject,
-} from '../physics/sandboxScene';
+} from '../physics/core/sandboxScene';
 import {
   addVec2,
   distanceVec2,

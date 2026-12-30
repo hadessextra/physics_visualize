@@ -1,4 +1,4 @@
-import type { SIUnit } from '../physics/engine';
+import type { SIUnit } from '../physics/core/engine';
 import { degToRad, formatNumber, radToDeg } from '../shared/math';
 
 export interface DisplayUnitConversion {

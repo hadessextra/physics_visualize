@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { advanceFixedTimestep, DEFAULT_FIXED_DT_SECONDS } from '../physics/engine';
+import { advanceFixedTimestep, DEFAULT_FIXED_DT_SECONDS } from '../physics/core/engine';
 import {
   computeAnalyticalMetrics,
   createDefaultProjectileParams,
@@ -11,7 +11,7 @@ import {
   stepProjectileState,
   type ProjectileParams,
   type ProjectileState,
-} from '../physics/projectile';
+} from '../physics/kinematics/projectile';
 import {
   ballPositionFromScreen,
   createProjectileViewport,

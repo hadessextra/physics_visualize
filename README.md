@@ -10,7 +10,12 @@ Interactive physics visualizations built with a lab-instrument carbon & chalk UI
 ## Project Structure
 
 - `src/shared/math.ts` — 2D vectors (`Vec2`), math helpers, and number formatting.
-- `src/physics/` — Pure simulation models in SI units only (`engine.ts`, `projectile.ts`, `sandboxScene.ts`). Zero DOM/Canvas/React imports.
+- `src/physics/` — Pure simulation models in SI units only (zero DOM/Canvas/React imports), grouped by domain:
+  - `core/` — SI types, fixed-timestep loop (`engine.ts`), and geometric sandbox (`sandboxScene.ts`).
+  - `kinematics/` — 2D projectile motion (`projectile.ts`).
+  - `dynamics/` — Planned: Newton's laws, friction, inclined planes, momentum/energy.
+  - `electrostatics/` — Planned: point charges, Coulomb's law, electric fields & potential.
+  - `oscillations/` — Planned: harmonic oscillators, pendulums, waves.
 - `src/scene/` — Canvas 2D viewport & reticle (`viewport.ts`), sandbox renderer (`sandboxRenderer.ts`), and projectile renderer (`projectileRenderer.ts`).
 - `src/ui/` — Multi-route shell (`App.tsx`, `router.ts`), shared controls (`controls.tsx`, `units.ts`), oscilloscope plot (`TimeSeriesPlot.tsx`), and section pages (`ProjectilePage.tsx`, `SandboxPage.tsx`).
 - `specs/` — Approved physics specifications (`_template.md`, `projectile.md`).

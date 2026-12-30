@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DEFAULT_FIXED_DT_SECONDS } from '../physics/engine';
+import { DEFAULT_FIXED_DT_SECONDS } from '../physics/core/engine';
 import { formatNumber } from '../shared/math';
 import { ProjectilePage } from './ProjectilePage';
 import { APP_ROUTES, useAppRoute } from './router';

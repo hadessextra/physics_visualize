@@ -1,5 +1,5 @@
-import { clamp, isFiniteNumber, vec2, wrapAngleRadians, type Vec2 } from '../shared/math';
-import type { Meters, Radians, Seconds } from './engine';
+import { clamp, isFiniteNumber, vec2, wrapAngleRadians, type Vec2 } from '../../shared/math';
+import type { Meters, Radians, Seconds } from '../core/engine';
 
 /** Speed or velocity component in meters per second (m/s). */
 export type MetersPerSecond = number;
