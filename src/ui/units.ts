@@ -16,9 +16,12 @@ const UNIT_CONVERSIONS: Record<SIUnit, DisplayUnitConversion> = {
   s: { symbol: 's', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
   rad: { symbol: '°', decimals: 0, toDisplay: radToDeg, fromDisplay: degToRad },
   'rad/s': { symbol: '°/s', decimals: 0, toDisplay: radToDeg, fromDisplay: degToRad },
+  'm/s': { symbol: 'm/s', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
+  'm/s2': { symbol: 'm/s²', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
   kg: { symbol: 'kg', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
   N: { symbol: 'N', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
   J: { symbol: 'J', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
+  'J/kg': { symbol: 'J/kg', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
   '1': { symbol: '', decimals: 2, toDisplay: IDENTITY, fromDisplay: IDENTITY },
 };
 

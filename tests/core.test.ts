@@ -16,10 +16,10 @@ import {
   updateSandboxObject,
   type VectorObject,
 } from '../src/physics/sandboxScene';
+import { hitTestObject } from '../src/scene/sandboxRenderer';
 import {
   chooseGridStepMeters,
   createDefaultViewport,
-  hitTestObject,
   MAX_PIXELS_PER_METER,
   MIN_PIXELS_PER_METER,
   panViewportByScreenDelta,
@@ -27,7 +27,7 @@ import {
   worldToScreen,
   zoomViewportAtScreenPoint,
   type AxisConfig,
-} from '../src/scene/canvas2d';
+} from '../src/scene/viewport';
 import {
   addVec2,
   angleOfVec2,

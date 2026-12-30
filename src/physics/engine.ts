@@ -22,7 +22,7 @@ export type Newtons = number;
 export type Joules = number;
 
 /** Supported SI unit tags inside the pure physics layer. */
-export type SIUnit = 'm' | 's' | 'rad' | 'rad/s' | 'kg' | 'N' | 'J' | '1';
+export type SIUnit = 'm' | 's' | 'rad' | 'rad/s' | 'm/s' | 'm/s2' | 'kg' | 'N' | 'J' | 'J/kg' | '1';
 
 /** Fixed simulation timestep in seconds (120 Hz). */
 export const DEFAULT_FIXED_DT_SECONDS: Seconds = 1 / 120;
